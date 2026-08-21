@@ -1,25 +1,36 @@
 import os
 import time
+import threading
 import requests
 import ccxt
+from flask import Flask
 
-# --- الإعدادات ورأس المال ---
+# --- خادم ويب لإبقاء البوت نشطاً على Render ---
+app = Flask(__name__)
+
+@app.route('/')
+def home():
+    return "AlphaBear Quant Execution Bot is Active 24/7"
+
+def run_flask():
+    port = int(os.environ.get("PORT", 10000))
+    app.run(host='0.0.0.0', port=port)
+
+# --- إعدادات التداول ورأس المال ---
 API_MONTE_CARLO = "https://quant-monte-carlo-engine.onrender.com/simulate"
 RISK_PERCENTAGE = 0.01  # مخاطرة 1% لكل صفقة
 SYMBOL = 'BTC/USDT'
 
-# مفاتيح API الخاصة بك (ضع المفاتيح التي حصلت عليها هنا)
-API_KEY = "r2BMGEqFCGx95lz776Xdw5qkjEcnsLVyPabiIXHgtyGWKNx0d7HuXKJqDQwiFy0V"
-SECRET_KEY = "0fn3uZ2m7hywPzVir1NBs0gZA2aSsobFp8ilCUMwhQF6HDZvGiiO48r2FfVdHLy6"
+API_KEY = "YOUR_API_KEY"
+SECRET_KEY = "YOUR_SECRET_KEY"
 
-# ربط منصة Bybit Testnet
 exchange = ccxt.bybit({
     'apiKey': API_KEY,
     'secret': SECRET_KEY,
     'enableRateLimit': True,
     'options': {'defaultType': 'future'}
 })
-exchange.set_sandbox_mode(True)  # وضع التجربة الديمو
+exchange.set_sandbox_mode(True)
 
 def get_monte_carlo_levels():
     try:
@@ -69,8 +80,16 @@ def execute_trading_cycle():
         )
         print("Order Executed Successfully:", order['id'])
 
-if __name__ == "__main__":
+def trading_loop():
     while True:
         print("\n--- Checking Quant Monte Carlo Signals ---")
         execute_trading_cycle()
-        time.sleep(14400)  # إعادة الفحص كل 4 ساعات
+        time.sleep(14400)
+
+if __name__ == "__main__":
+    # تشغيل خادم الويب في مسار جانبي (Thread)
+    t = threading.Thread(target=run_flask)
+    t.start()
+    
+    # تشغيل حلقة التداول الرئيسية
+    trading_loop()
